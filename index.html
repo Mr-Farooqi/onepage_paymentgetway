@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>UPI QR Banao</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #12151a;
+    --bg-soft: #1b1f26;
+    --paper: #fbf7ee;
+    --ink: #1b1f24;
+    --ink-soft: #6b6f76;
+    --teal: #0fc2a0;
+    --amber: #ff9f1c;
+    --amber-dark: #e6890a;
+    --line: #d9d3c3;
+    --muted: #8a8f98;
+    --danger: #ff6b6b;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(15,194,160,0.10), transparent 40%),
+      radial-gradient(circle at 85% 92%, rgba(255,159,28,0.08), transparent 42%),
+      var(--bg);
+    font-family:'Inter', sans-serif;
+    color: var(--paper);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding: 40px 16px 60px;
+  }
+
+  .wrap{ width:100%; max-width:420px; }
+
+  .eyebrow{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:12px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color: var(--teal);
+    text-align:center;
+    margin-bottom:8px;
+    font-weight:600;
+  }
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:28px;
+    font-weight:700;
+    text-align:center;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+
+  .sub{
+    text-align:center;
+    color: var(--muted);
+    font-size:14px;
+    margin:0 0 28px;
+    line-height:1.5;
+  }
+
+  /* --- Receipt card --- */
+  .receipt-shell{ position:relative; margin-bottom:10px; }
+
+  .zigzag{
+    height:12px;
+    background-image:
+      linear-gradient(135deg, var(--bg) 50%, transparent 50%),
+      linear-gradient(-135deg, var(--bg) 50%, transparent 50%);
+    background-size: 16px 16px;
+    background-repeat: repeat-x;
+  }
+  .zigzag.top{ background-position: bottom; }
+  .zigzag.bottom{ background-position: top; transform: rotate(180deg); }
+
+  .receipt{
+    background: var(--paper);
+    color: var(--ink);
+    padding: 26px 24px 22px;
+    box-shadow: 0 24px 60px -20px rgba(0,0,0,0.55);
+  }
+
+  .field{ margin-bottom:16px; }
+
+  label{
+    display:block;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+
+  input[type="text"]{
+    width:100%;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    padding: 11px 12px;
+    font-size:15px;
+    font-family:'Inter', sans-serif;
+    color: var(--ink);
+    border-radius:6px;
+    outline:none;
+    transition: border-color .15s ease;
+  }
+  input[type="text"]:focus{ border-color: var(--teal); }
+  input[type="text"]::placeholder{ color:#b3ada0; }
+
+  .amount-row{
+    display:flex;
+    align-items:stretch;
+    border: 1.5px solid var(--line);
+    border-radius:6px;
+    overflow:hidden;
+    background:#fff;
+  }
+  .amount-row .rupee{
+    display:flex;
+    align-items:center;
+    padding: 0 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:20px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .amount-row input{
+    border:none;
+    flex:1;
+    font-family:'JetBrains Mono', monospace;
+    font-size:22px;
+    font-weight:700;
+    padding: 10px 12px;
+    letter-spacing: 0.02em;
+    background:transparent;
+    outline:none;
+    color: var(--ink);
+  }
+  .amount-row input:focus{ outline:none; }
+
+  .hint{ font-size:12px; color: var(--ink-soft); margin-top:6px; }
+  .hint.err{ color: var(--danger); }
+
+  .divider{
+    border:none;
+    border-top: 1.5px dashed var(--line);
+    margin: 20px 0;
+  }
+
+  .generate-btn{
+    width:100%;
+    padding: 13px;
+    background: var(--ink);
+    color: var(--paper);
+    border:none;
+    border-radius:6px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    transition: transform .12s ease, background .15s ease;
+  }
+  .generate-btn:hover{ background:#2b3038; }
+  .generate-btn:active{ transform: scale(0.98); }
+
+  .qr-zone{
+    margin-top: 22px;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+  .qr-zone.show{ display:flex; }
+
+  .qr-frame{
+    padding:14px;
+    background:#fff;
+    border: 1.5px solid var(--line);
+    border-radius:8px;
+    display:inline-block;
+  }
+  .qr-frame img, .qr-frame canvas{ display:block; }
+
+  .pay-summary{
+    font-family:'JetBrains Mono', monospace;
+    margin-top:14px;
+    font-size:13px;
+    color: var(--ink-soft);
+    word-break:break-all;
+  }
+  .pay-summary b{ color: var(--ink); }
+
+  .pay-now{
+    margin-top:18px;
+    width:100%;
+    padding:14px;
+    background: var(--amber);
+    color:#1a1200;
+    border:none;
+    border-radius:6px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition: background .15s ease, transform .12s ease;
+  }
+  .pay-now:hover{ background: var(--amber-dark); }
+  .pay-now:active{ transform: scale(0.98); }
+
+  .note{
+    text-align:center;
+    font-size:12px;
+    color: var(--muted);
+    margin-top:18px;
+    line-height:1.6;
+  }
+  .note strong{ color: var(--teal); }
+
+  @media (prefers-reduced-motion: no-preference){
+    .receipt{ animation: rise .5s ease; }
+  }
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(10px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  input:focus-visible, button:focus-visible{
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow">Instant UPI Collect</div>
+  <h1>Apna QR Banao</h1>
+  <p class="sub">UPI ID daalo, price set karo — QR aur direct pay button, dono ready.</p>
+
+  <div class="receipt-shell">
+    <div class="zigzag top"></div>
+    <div class="receipt">
+
+      <div class="field">
+        <label for="upiId">UPI ID (VPA)</label>
+        <input type="text" id="upiId" placeholder="yourname@upi" autocomplete="off">
+        <div class="hint" id="upiHint">Jaise: 9876543210@ybl ya name@okhdfcbank</div>
+      </div>
+
+      <div class="field">
+        <label for="payeeName">Naam (payee name, optional)</label>
+        <input type="text" id="payeeName" placeholder="Shop / Aapka naam" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="amount">Amount</label>
+        <div class="amount-row">
+          <div class="rupee">₹</div>
+          <input type="text" id="amount" placeholder="0.00" inputmode="decimal">
+        </div>
+        <div class="hint" id="amountHint">Blank chhod sakte ho — customer khud amount daal lega</div>
+      </div>
+
+      <hr class="divider">
+
+      <button class="generate-btn" id="genBtn">Generate QR</button>
+
+      <div class="qr-zone" id="qrZone">
+        <div class="qr-frame" id="qrFrame"></div>
+        <div class="pay-summary" id="paySummary"></div>
+
+        <button class="pay-now" id="payBtn">
+          <span>⚡</span> Pay Now — UPI App Kholo
+        </button>
+      </div>
+
+    </div>
+    <div class="zigzag bottom"></div>
+  </div>
+
+  <p class="note">Mobile par <strong>Pay Now</strong> seedha GPay / PhonePe / Paytm khol dega. Desktop par QR scan karke pay karo.</p>
+</div>
+
+<script>
+  const upiIdInput = document.getElementById('upiId');
+  const payeeNameInput = document.getElementById('payeeName');
+  const amountInput = document.getElementById('amount');
+  const genBtn = document.getElementById('genBtn');
+  const qrZone = document.getElementById('qrZone');
+  const qrFrame = document.getElementById('qrFrame');
+  const paySummary = document.getElementById('paySummary');
+  const payBtn = document.getElementById('payBtn');
+  const upiHint = document.getElementById('upiHint');
+  const amountHint = document.getElementById('amountHint');
+
+  let currentUpiLink = '';
+
+  function isValidVpa(vpa){
+    return /^[\w.\-]{2,256}@[a-zA-Z]{2,64}$/.test(vpa.trim());
+  }
+
+  function buildUpiLink(){
+    const vpa = upiIdInput.value.trim();
+    const name = payeeNameInput.value.trim() || 'Payment';
+    const amt = amountInput.value.trim();
+
+    let url = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(name)}&cu=INR`;
+    if (amt) {
+      url += `&am=${encodeURIComponent(amt)}`;
+    }
+    return url;
+  }
+
+  genBtn.addEventListener('click', () => {
+    const vpa = upiIdInput.value.trim();
+    const amt = amountInput.value.trim();
+
+    upiHint.classList.remove('err');
+    amountHint.classList.remove('err');
+
+    if (!vpa || !isValidVpa(vpa)) {
+      upiHint.textContent = 'Sahi UPI ID daalo — jaise name@bank';
+      upiHint.classList.add('err');
+      upiIdInput.focus();
+      return;
+    }
+    upiHint.textContent = 'Jaise: 9876543210@ybl ya name@okhdfcbank';
+
+    if (amt && (isNaN(amt) || Number(amt) <= 0)) {
+      amountHint.textContent = 'Amount sahi number mein daalo (ya blank chhodo)';
+      amountHint.classList.add('err');
+      amountInput.focus();
+      return;
+    }
+    amountHint.textContent = 'Blank chhod sakte ho — customer khud amount daal lega';
+
+    currentUpiLink = buildUpiLink();
+
+    qrFrame.innerHTML = '';
+    new QRCode(qrFrame, {
+      text: currentUpiLink,
+      width: 200,
+      height: 200,
+      colorDark: '#1b1f24',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    const name = payeeNameInput.value.trim() || 'Payment';
+    const amtText = amt ? `₹${amt}` : 'Customer decides';
+    paySummary.innerHTML = `<b>${name}</b> · ${vpa}<br>${amtText}`;
+
+    qrZone.classList.add('show');
+  });
+
+  payBtn.addEventListener('click', () => {
+    if (!currentUpiLink) return;
+    window.location.href = currentUpiLink;
+  });
+
+  [upiIdInput, payeeNameInput, amountInput].forEach(el => {
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') genBtn.click();
+    });
+  });
+</script>
+
+</body>
+</html>
